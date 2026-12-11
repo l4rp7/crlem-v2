@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "crlem-v2"
+version = "0.3.1a0"
+description = "Training-Free Exact 3-Probe E8 Gosset Lattice Episodic Memory with GPU-Coalesced CSR Posting-List Slabs"
+readme = "README.md"
+license = {text = "Apache-2.0"}
+authors = [{name = "Shlok Bendkule"}]
+requires-python = ">=3.10"
+dependencies = [
+    "numpy>=1.24",
+    "scipy>=1.10",
+]
+
+[project.optional-dependencies]
+gpu = [
+    "torch>=2.1",
+    "transformers>=4.46.0,<5.0.0",
+    "accelerate>=0.34.0",
+    "datasets>=2.20.0",
+    "faiss-cpu>=1.8",
+    "psutil>=5.9",
+    "matplotlib>=3.8",
+]

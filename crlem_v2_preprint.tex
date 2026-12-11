@@ -1,0 +1,107 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{hyperref}
+
+\title{\textbf{CRLEM-v2 (v0.3.1-alpha): Training-Free Exact 3-Probe $E_8$ Lattice Episodic Memory for 10M-Token Context in Under 2 GiB VRAM}}
+\author{Shlok Bendkule\\ORCID: \texttt{0009-0004-8376-4387}}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Dense FP16 key-value (KV) caches scale linearly with sequence length, forcing \texttt{Qwen/Qwen2.5-0.5B-Instruct} ($12\text{ KiB/tok}$) into a hard out-of-memory cliff around $0.9\text{M}$--$1\text{M}$ tokens on a $16\text{ GiB}$ NVIDIA T4 GPU and requiring $114.44\text{ GiB}$ of KV cache alone ($115.86\text{ GiB}$ total) at $10^7$ tokens. We present \textbf{CRLEM-v2 (v0.3.1-alpha)}, a training-free, zero-drift episodic memory engine anchored at frozen layer $2L/3$ (\texttt{layers[15]}). CRLEM-v2 combines overlapping RMS-normalized episode pooling ($W=32, S=16$), warmup-frozen soft-whitening (calibrated once on the first $512$ spans, then permanently frozen), a Double Subsampled Randomized Hadamard Transform ($H D_2 H D_1$, $896 \to 1024$) breaking Hadamard-Root Resonance, per-band $L_2$ normalization ($B=8$, $K=64$, shell $\alpha=2.45 > 3/\sqrt{2}$), a provably exact global \textbf{3-probe $E_8$ Gosset lattice decoder}, GPU-coalesced append-only versioned CSR posting-list slabs ($108\text{ B/episode} + 8.00\text{ MiB}$ fixed offsets, with raw token tape in CPU RAM), and chat-template Context-Prefix Token Injection (CPTI). Analytically, CRLEM-v2 indexes $10^7$ tokens in \textbf{1.491 GiB} total T4 GPU VRAM ($W=32, S=16$; $72.37\text{ MiB}$ index) or \textbf{2.434 GiB} even at $W=1, S=1$. Pure-CPU geometric verification confirms exact top-6 $E_8$ optimality ($4.44\times 10^{-16}$ vs.\ $3^8$ brute-force), $196\times$--$207\times$ reduction in LLM-cone bucket hot-spotting, $+1.5$ to $+6.8\text{ pts}$ matched-candidate Pareto dominance over $\mathbb{Z}^8$, and $0.0\%$ stale overwrite leakage. All end-to-end GPU LLM cells remain \texttt{[PENDING T4 RUN]} pending execution of \texttt{t4\_crlem\_v2\_bench.py}.
+\end{abstract}
+
+\section{Introduction \& Related Work}
+Long-context memory systems fall into four families: compressive/recurrent memory (Infini-attention \texttt{arXiv:2404.07143}, Titans \texttt{arXiv:2501.00663}), trainable kNN KV lookup (Memorizing Transformers \texttt{arXiv:2203.08913}), graph/external RAG (HippoRAG 2 \texttt{arXiv:2502.14802}), and KV offload/sparse attention (InfLLM \texttt{arXiv:2402.04617}, MagicPIG \texttt{arXiv:2410.16179}, RetrievalAttention \texttt{arXiv:2409.10516}, and EM-LLM \texttt{arXiv:2407.09450}). Most closely related, E8 Lattice Key Quantization (\texttt{arXiv:2610.15384}) applies $E_8$ to $O(N)$ linear-scan KV compression; CRLEM-v2 instead uses provably exact multi-probe $E_8$ quantization to drive GPU-resident inverted CSR posting-list slabs with sub-linear candidate gather and append-only state versioning.
+
+\section{Method: SoftWhiten512 + Double-SRHT + Exact Global 3-Probe $E_8$}
+Given frozen residual states $H^{(\ell^*)} \in \mathbb{R}^{W \times 896}$ over overlapping windows ($W=32, S=16$) at $\ell^* = \lfloor 2L/3 \rfloor - 1 = 15$, we apply RMS-normalized mean pooling, followed by warmup-frozen Soft-Whitening $\tilde{x} = (x - \mu) / \max(\sigma, \sigma_{\mathrm{rms}})$ fitted once on the first $512$ spans and frozen permanently (preserving zero drift). We zero-pad $896 \to 1024$, apply a Double-SRHT $y = H D_2 H D_1 \tilde{x}$, select $K=64$ coordinates ($B=8$ bands of $8\text{D}$), and normalize each band to radius $\alpha=2.45$.
+
+\paragraph{Hadamard-Root Resonance Theorem.}
+A single SRHT maps any outlier basis vector $e_j$ onto hypercube diagonals $(\pm 1/\sqrt{8})^8$, which resonate with the $240$ inner $E_8$ roots $(\pm\frac{1}{2})^8$ ($\|q\|^2=2$) whenever $\alpha < \alpha^* = 3/\sqrt{2} \approx 2.12132$. Raising $\alpha = 2.45 > \alpha^*$ eliminates $\|q\|^2=2$ collapse completely ($0.00\%$ occupancy vs.\ $2.35\%$ at $\alpha=2.0$) while increasing $S^7$ unique cells $2.81\times$ ($9{,}118 \to 25{,}619$).
+
+\paragraph{Exact Global Top-$P$ $E_8$ Decoder.}
+Earlier heuristic 3-probe rules ([best $E_8$, alt coset \#1, same coset \#2]) miss the true global 3rd-nearest $E_8$ point on $46.15\%$ of queries at $\alpha=2.45$. By sorting coordinate flip costs $c_i = 1 - 2|\delta_i|$ and evaluating the $31$ even-parity and $32$ odd-parity forward-flip masks over both cosets $D_8$ and $D_8 + \frac{1}{2}\mathbf{1}_8$, CRLEM-v2 v0.3 recovers the provably exact global top-$P$ ($P \le 6$) $E_8$ points in $O(1)$ vectorized ops ($\max |d^2_{\mathrm{exact}} - d^2_{\mathrm{bf}}| = 4.44 \times 10^{-16}$ vs.\ $3^8$ brute-force). Each episode costs exactly $32\text{ B}$ postings $+ 64\text{ B}$ int8 rerank key $+ 4\text{ B}$ token offset $+ 8\text{ B}$ version metadata $= 108\text{ B/episode}$ plus $8.00\text{ MiB}$ fixed CSR offsets ($B=8, M=2^{18}$), while the $40\text{ MB}$ raw token tape resides in CPU RAM.
+
+\section{Analytical VRAM Budget on NVIDIA T4 (16 GiB)}
+All rows below use one uniform base overhead ($0.920\text{ GiB}$ FP16 weights $+ 0.500\text{ GiB}$ CUDA/activation context $= 1.420\text{ GiB}$) and exact decimal $10^7$ tokens ($12\text{ KiB/tok}$ KV cache).
+
+\begin{table}[h]
+\centering
+\begin{tabular}{lrrr}
+\toprule
+System (\texttt{Qwen2.5-0.5B-Instruct}, FP16) & 128K ($131{,}072$) & 1M ($1{,}048{,}576$) & 10M ($10^7$ dec.) \\
+\midrule
+Native FP16 KV-Cache ($12\text{ KiB/tok}$) & 2.920 GiB & 13.420 GiB & 115.861 GiB (OOM) \\
+CRLEM-v2 ($W=32, S=16$; $108\text{ B/ep}+8\text{ MiB}$) & 1.429 GiB & 1.434 GiB & \textbf{1.491 GiB} \\
+CRLEM-v2 ($W=1, S=1$; $108\text{ B/ep}+8\text{ MiB}$) & 1.441 GiB & 1.533 GiB & \textbf{2.434 GiB} \\
+\bottomrule
+\end{tabular}
+\caption{Exact analytical T4 GPU VRAM budget (uniform $+0.500\text{ GiB}$ runtime context; $72.37\text{ MiB}$ GPU index at $10^7$ tokens, $W=32, S=16$; $40\text{ MB}$ raw token tape in CPU RAM).}
+\end{table}
+
+\section{Verified Pure-CPU Geometric \& Stress Ablations}
+All numbers below are strictly verified pure-CPU geometric experiments (NumPy/SciPy, synthetic anisotropic + LLM-cone vectors, \emph{not} GPU LLM end-to-end results), directly matching \texttt{e8\_vs\_z8\_pareto\_receipt.json} (seed \texttt{20261211}, $B=8, K=64, M=2^{16}, \text{probe\_cap}=48$).
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{lrrrr}
+\toprule
+& \multicolumn{2}{c}{Severe Anisotropy ($\alpha=1.2, 20\times$)} & \multicolumn{2}{c}{LLM-Cone ($\cos\approx 0.75, 15\times$ sink)} \\
+Preprocessing + Quantizer ($N=25{,}000$) & R@8 (\%) & Max Load & R@8 (\%) & Max Load \\
+\midrule
+Single-SRHT + Heur-3P-$E_8$ (v0.2) & 66.25 & 3,062 & 57.75 & 4,957 \\
+Double-SRHT + Exact-3P-$E_8$ & 66.00 & 2,395 & 59.25 & 6,088 \\
+\textbf{SoftWhiten512 + Double-SRHT + Exact-3P-$E_8$} & \textbf{81.25} & \textbf{131} & \textbf{92.25} & \textbf{31} \\
+SoftWhiten512 + Double-SRHT + Exact-3P-$\mathbb{Z}^8$ & 76.50 & 129 & 90.25 & 31 \\
+HardWhiten512 + Double-SRHT + Exact-3P-$E_8$ & 63.25 & 28 & 95.25 & 32 \\
+\bottomrule
+\end{tabular}
+\caption{Verified CPU preprocessing ablation (\texttt{e8\_vs\_z8\_pareto\_receipt.json}, Exp 2). Warmup-frozen SoftWhiten512 crushes LLM-cone hot-spotting $196\times$ ($6{,}088 \to 31$) and lifts R@8 $+33.0\text{ pts}$ ($59.25\% \to 92.25\%$), while preserving power-law SNR where unclipped HardWhiten degrades Severe R@8 ($81.25\% \to 63.25\%$).}
+\end{table}
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{lrrrrr}
+\toprule
+$N=50{,}000$ Hard Near-Collision ($\cos\in[0.90,0.96]$) + 5 Overwrites & Latest-v5 R@1 & Latest-v5 R@8 & Max Load & Stale (Ver) & Stale (NoVer) \\
+\midrule
+LLM-Cone: v0.2 Single-SRHT + Heur-3P-$E_8$ ($\alpha=2.0$) & 31.25\% & 34.50\% & 7,263 & 0.0\% & 44.00\% \\
+LLM-Cone: v0.3 SoftWhiten + 2SRHT + Exact-3P-$E_8$ ($\alpha=2.45$) & \textbf{78.25\%} & \textbf{84.25\%} & \textbf{35} & \textbf{0.0\%} & 48.00\% \\
+LLM-Cone: v0.3 SoftWhiten + 2SRHT + Exact-3P-$\mathbb{Z}^8$ ($\alpha=2.45$) & 75.25\% & 80.75\% & 27 & 0.0\% & 49.00\% \\
+LLM-Cone: v0.3 SoftWhiten + 2SRHT + Exact-3P-$E_8$ ($\alpha=2.0$) & \textbf{84.50\%} & \textbf{93.25\%} & 72 & \textbf{0.0\%} & 48.25\% \\
+\bottomrule
+\end{tabular}
+\caption{Verified $N=50{,}000$ hard near-collision + 5-overwrite stress test (\texttt{e8\_vs\_z8\_pareto\_receipt.json}, Exp 4). Append-only versioning cuts stale leakage from $44.0\%$--$49.0\%$ to $0.0\%$; SoftWhiten + 2SRHT + Exact-3P-$E_8$ cuts max load $207\times$ ($7{,}263 \to 35$) and beats Exact-3P-$\mathbb{Z}^8$ by $+3.50\text{ pts}$ R@8 at $\alpha=2.45$.}
+\end{table}
+
+\section{Pre-Registered T4 Benchmark Results}
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{lcccc}
+\toprule
+Engine ($10^7$ Tokens, FineWeb-Edu, 7 Suites) & Recall@8 & E2E EM & Peak VRAM & p50 (ms) \\
+\midrule
+Base KV-Cache (chunk=512 sweep) & OOM & OOM & OOM & -- \\
+BM25 Okapi Lexical (zero digit drop) & \texttt{[PENDING T4 RUN]} & \texttt{[PENDING T4 RUN]} & \texttt{[PENDING T4 RUN]} & \texttt{[PENDING T4 RUN]} \\
+Dense-RAG (\texttt{bge-small-en-v1.5}) & \texttt{[PENDING T4 RUN]} & \texttt{[PENDING T4 RUN]} & \texttt{[PENDING T4 RUN]} & \texttt{[PENDING T4 RUN]} \\
+FAISS IVF-SQ8 (76 B/slot, byte-matched) & \texttt{[PENDING T4 RUN]} & \texttt{[PENDING T4 RUN]} & \texttt{[PENDING T4 RUN]} & \texttt{[PENDING T4 RUN]} \\
+FAISS IVF-PQ (28 B/slot, low-byte) & \texttt{[PENDING T4 RUN]} & \texttt{[PENDING T4 RUN]} & \texttt{[PENDING T4 RUN]} & \texttt{[PENDING T4 RUN]} \\
+FAISS FlatIP Ceiling (260 B/slot, FP32) & \texttt{[PENDING T4 RUN]} & \texttt{[PENDING T4 RUN]} & \texttt{[PENDING T4 RUN]} & \texttt{[PENDING T4 RUN]} \\
+CRLEM-v2 v0.3 (Exact 3P-$E_8$, 108 B/ep) & \texttt{[PENDING T4 RUN]} & \texttt{[PENDING T4 RUN]} & \texttt{[PENDING T4 RUN]} & \texttt{[PENDING T4 RUN]} \\
+Ablations: Exact 3P-$\mathbb{Z}^8$ / 1P-$E_8$ / SimHash & \texttt{[PENDING T4 RUN]} & \texttt{[PENDING T4 RUN]} & \texttt{[PENDING T4 RUN]} & \texttt{[PENDING T4 RUN]} \\
+\bottomrule
+\end{tabular}
+\caption{Pre-registered zero-cheat T4 evaluation table across NIAH, true zero-overlap Paraphrase-NIAH, RULER MK/MV/VT, Near-Collisions, and dual-protocol Key-Overwrite (autonomous and matched-tombstone), plus $\alpha=2.0$ vs.\ $\alpha=2.45$ ablation.}
+\end{table}
+
+\section{Limitations \& What CRLEM-v2 Does Not Solve}
+CRLEM-v2 is an episodic retrieval index, not a dense attention replacement: it does not solve global summarization or full-corpus aggregation over $10\text{M}$ tokens simultaneously, performs zero weight updates, inherits frozen layer-$2L/3$ representation ceilings under extreme paraphrase shift, and requires periodic CSR slab compaction under heavy overwrite workloads.
+\end{document}

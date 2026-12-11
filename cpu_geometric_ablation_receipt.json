@@ -1,0 +1,150 @@
+{
+  "disclaimer": "CPU Geometric/Algorithmic Ablation on synthetic power-law anisotropic vectors (NOT LLM end-to-end).",
+  "config": {
+    "n_episodes": 50000,
+    "n_queries": 400,
+    "d_model": 896,
+    "b_bands": 8,
+    "key_dim": 64,
+    "num_buckets": 65536,
+    "probe_cap": 48,
+    "query_noise_std": 0.28
+  },
+  "results": [
+    {
+      "regime": "Isotropic (a=0.0)",
+      "method": "CRLEM-v2 (SRHT + 3P-E8)",
+      "recall_at_1": 99.75,
+      "recall_at_8": 99.75,
+      "avg_cands": 242.4,
+      "max_bucket_load": 50,
+      "sec": 52.12
+    },
+    {
+      "regime": "Isotropic (a=0.0)",
+      "method": "No-SRHT + 3P-E8",
+      "recall_at_1": 99.75,
+      "recall_at_8": 99.75,
+      "avg_cands": 455.0,
+      "max_bucket_load": 528,
+      "sec": 6.26
+    },
+    {
+      "regime": "Isotropic (a=0.0)",
+      "method": "SRHT + 1P-E8",
+      "recall_at_1": 97.25,
+      "recall_at_8": 97.25,
+      "avg_cands": 90.0,
+      "max_bucket_load": 50,
+      "sec": 73.84
+    },
+    {
+      "regime": "Isotropic (a=0.0)",
+      "method": "SRHT + 3P-Z8",
+      "recall_at_1": 99.75,
+      "recall_at_8": 99.75,
+      "avg_cands": 239.2,
+      "max_bucket_load": 41,
+      "sec": 60.06
+    },
+    {
+      "regime": "Isotropic (a=0.0)",
+      "method": "SRHT + 3P-SimHash",
+      "recall_at_1": 31.75,
+      "recall_at_8": 31.75,
+      "avg_cands": 1108.1,
+      "max_bucket_load": 254,
+      "sec": 49.95
+    },
+    {
+      "regime": "Moderate Anisotropy (a=0.7, 10x outliers)",
+      "method": "CRLEM-v2 (SRHT + 3P-E8)",
+      "recall_at_1": 99.75,
+      "recall_at_8": 99.75,
+      "avg_cands": 471.2,
+      "max_bucket_load": 410,
+      "sec": 46.54
+    },
+    {
+      "regime": "Moderate Anisotropy (a=0.7, 10x outliers)",
+      "method": "No-SRHT + 3P-E8",
+      "recall_at_1": 73.75,
+      "recall_at_8": 76.5,
+      "avg_cands": 675.1,
+      "max_bucket_load": 11090,
+      "sec": 7.71
+    },
+    {
+      "regime": "Moderate Anisotropy (a=0.7, 10x outliers)",
+      "method": "SRHT + 1P-E8",
+      "recall_at_1": 93.25,
+      "recall_at_8": 93.25,
+      "avg_cands": 183.9,
+      "max_bucket_load": 410,
+      "sec": 69.17
+    },
+    {
+      "regime": "Moderate Anisotropy (a=0.7, 10x outliers)",
+      "method": "SRHT + 3P-Z8",
+      "recall_at_1": 98.75,
+      "recall_at_8": 98.75,
+      "avg_cands": 485.7,
+      "max_bucket_load": 349,
+      "sec": 50.68
+    },
+    {
+      "regime": "Moderate Anisotropy (a=0.7, 10x outliers)",
+      "method": "SRHT + 3P-SimHash",
+      "recall_at_1": 53.0,
+      "recall_at_8": 53.0,
+      "avg_cands": 1015.5,
+      "max_bucket_load": 3258,
+      "sec": 66.71
+    },
+    {
+      "regime": "Severe Anisotropy (a=1.2, 20x outliers)",
+      "method": "CRLEM-v2 (SRHT + 3P-E8)",
+      "recall_at_1": 70.0,
+      "recall_at_8": 72.75,
+      "avg_cands": 636.9,
+      "max_bucket_load": 4889,
+      "sec": 76.37
+    },
+    {
+      "regime": "Severe Anisotropy (a=1.2, 20x outliers)",
+      "method": "No-SRHT + 3P-E8",
+      "recall_at_1": 63.75,
+      "recall_at_8": 67.75,
+      "avg_cands": 643.6,
+      "max_bucket_load": 18568,
+      "sec": 7.04
+    },
+    {
+      "regime": "Severe Anisotropy (a=1.2, 20x outliers)",
+      "method": "SRHT + 1P-E8",
+      "recall_at_1": 60.75,
+      "recall_at_8": 62.25,
+      "avg_cands": 246.5,
+      "max_bucket_load": 4889,
+      "sec": 88.25
+    },
+    {
+      "regime": "Severe Anisotropy (a=1.2, 20x outliers)",
+      "method": "SRHT + 3P-Z8",
+      "recall_at_1": 69.5,
+      "recall_at_8": 74.0,
+      "avg_cands": 681.9,
+      "max_bucket_load": 1803,
+      "sec": 76.4
+    },
+    {
+      "regime": "Severe Anisotropy (a=1.2, 20x outliers)",
+      "method": "SRHT + 3P-SimHash",
+      "recall_at_1": 36.25,
+      "recall_at_8": 36.25,
+      "avg_cands": 755.4,
+      "max_bucket_load": 10787,
+      "sec": 79.54
+    }
+  ]
+}

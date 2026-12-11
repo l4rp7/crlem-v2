@@ -1,0 +1,12 @@
+cff-version: 1.2.0
+message: "If you use CRLEM-v2, please cite it using these metadata."
+type: software
+title: "CRLEM-v2: Training-Free Exact 3-Probe E8 Gosset Lattice Episodic Memory"
+version: "0.3.1-alpha"
+date-released: "2026-12-11"
+license: Apache-2.0
+repository-code: "https://github.com/l4rp7/crlem-v2"
+authors:
+  - family-names: "Bendkule"
+    given-names: "Shlok"
+    orcid: "https://orcid.org/0009-0004-8376-4387"
