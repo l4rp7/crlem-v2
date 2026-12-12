@@ -32,17 +32,25 @@ import math
 import os
 import random
 import re
+import shutil
 import sys
 import time
 from collections import Counter
 from dataclasses import dataclass
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
+
+# Prevent CUDACachingAllocator fragmentation thrashing on T4 and silence noisy tokenizer/TF logs
+os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")
+os.environ.setdefault("TOKENIZERS_PARALLELISM", "false")
+os.environ.setdefault("TF_CPP_MIN_LOG_LEVEL", "3")
 
 import faiss
 import numpy as np
 import psutil
 import torch
+import transformers
 from datasets import load_dataset
 from transformers import AutoModel, AutoModelForCausalLM, AutoTokenizer
 
@@ -822,55 +830,181 @@ def encode_stream_to_memmap(
 # =============================================================================
 
 @torch.no_grad()
-def sweep_base_kv_oom(model, tape: np.ndarray) -> Dict:
-    print("\n[Baseline 1] Sweeping Native FP16 KV-Cache (chunk=512) to exact T4 OOM cliff...")
-    results = []
-    oom_first_hit = None
-    sweep_lengths = [32_768, 131_072, 262_144, 524_288, 786_432, 917_504, 1_048_576]
+def sweep_base_kv_oom(model, tape: np.ndarray, timeout_sec: float = 120.0) -> Dict:
+    """
+    Two-phase zero-cheat hardware KV-cache measurement on T4 (FP16):
+      Phase A (incremental_prefill): Advances a single persistent past_key_values cache
+        through milestones without restarting from 0, capped by `timeout_sec` so quadratic
+        O(N^2) attention on Turing (sm_75, no FlashAttention-2) never stalls a Colab session.
+      Phase B (decode_kv_probe): If Phase A hits the wall-clock ceiling before VRAM OOM,
+        allocates real FP16 DynamicCache KV tensors of exact length L on the GPU and runs a
+        real 1-token causal decode step to locate the exact hardware T4 OOM cliff in <5s.
+    """
+    print(
+        f"\n[Baseline 1] Sweeping Native FP16 KV-Cache incrementally (chunk=512, prefill cap={timeout_sec:.0f}s)..."
+    )
+    prefill_results: List[Dict] = []
+    probe_results: List[Dict] = []
+    oom_first_hit: Optional[int] = None
+    oom_detection_method: Optional[str] = None
+
+    sweep_lengths = [32_768, 65_536, 131_072, 262_144, 524_288, 786_432, 917_504, 1_048_576]
     max_avail = len(tape)
-    for length in sweep_lengths:
-        if length > max_avail:
-            break
-        reset_vram_stats()
-        t0 = time.perf_counter()
+    target_lengths = [L for L in sweep_lengths if L <= max_avail]
+
+    # Phase A: True incremental prefill (reuses past_kv across milestones; never restarts from 0)
+    reset_vram_stats()
+    t_sweep_start = time.perf_counter()
+    past_kv = None
+    out = None
+    inp = None
+    cur_pos = 0
+    chunk = 512
+    hit_timeout = False
+
+    try:
+        for length in target_lengths:
+            step_idx = 0
+            try:
+                while cur_pos < length:
+                    end_pos = min(length, cur_pos + chunk)
+                    inp = torch.from_numpy(tape[cur_pos:end_pos]).long().unsqueeze(0).to(DEVICE)
+                    out = model.model(input_ids=inp, past_key_values=past_kv, use_cache=True)
+                    past_kv = out.past_key_values
+                    out = None
+                    inp = None
+                    cur_pos = end_pos
+                    step_idx += 1
+                    if step_idx % 8 == 0 and (time.perf_counter() - t_sweep_start) >= timeout_sec:
+                        hit_timeout = True
+                        break
+                elapsed = round(time.perf_counter() - t_sweep_start, 2)
+                if hit_timeout and cur_pos < length:
+                    row = {
+                        "tokens": length,
+                        "reached_tokens": cur_pos,
+                        "status": "TIMEOUT_QUADRATIC_PREFILL",
+                        "peak_vram_gib": round(peak_vram_gib(), 3),
+                        "sec": elapsed,
+                        "method": "incremental_prefill",
+                    }
+                    prefill_results.append(row)
+                    print(
+                        f"  KV-Prefill {length:>9,} tok -> TIMEOUT at {cur_pos:,} tok "
+                        f"(Peak VRAM: {row['peak_vram_gib']:.3f} GiB, {elapsed}s; quadratic sm_75 ceiling)"
+                    )
+                    break
+                row = {
+                    "tokens": length,
+                    "status": "OK",
+                    "peak_vram_gib": round(peak_vram_gib(), 3),
+                    "sec": elapsed,
+                    "method": "incremental_prefill",
+                }
+                prefill_results.append(row)
+                print(
+                    f"  KV-Prefill {length:>9,} tok -> OK  "
+                    f"(Peak VRAM: {row['peak_vram_gib']:.3f} GiB, {elapsed}s)"
+                )
+            except torch.cuda.OutOfMemoryError:
+                oom_first_hit = length
+                oom_detection_method = "incremental_prefill"
+                row = {
+                    "tokens": length,
+                    "reached_tokens": cur_pos,
+                    "status": "OOM",
+                    "peak_vram_gib": round(peak_vram_gib(), 3),
+                    "sec": round(time.perf_counter() - t_sweep_start, 2),
+                    "method": "incremental_prefill",
+                }
+                prefill_results.append(row)
+                print(
+                    f"  KV-Prefill {length:>9,} tok -> OOM at {cur_pos:,} tok "
+                    f"(Peak VRAM: {row['peak_vram_gib']:.3f} GiB)"
+                )
+                break
+    finally:
         past_kv = None
         out = None
         inp = None
-        try:
-            chunk = 512  # Avoids premature 4D causal-mask OOM so true KV-cache cliff is measured
-            for s in range(0, length, chunk):
-                inp = torch.from_numpy(tape[s : s + chunk]).long().unsqueeze(0).to(DEVICE)
-                out = model.model(input_ids=inp, past_key_values=past_kv, use_cache=True)
-                past_kv = out.past_key_values
-                out = None
-                inp = None
-            row = {
-                "tokens": length,
-                "status": "OK",
-                "peak_vram_gib": round(peak_vram_gib(), 3),
-                "sec": round(time.perf_counter() - t0, 2),
-            }
-            results.append(row)
-            print(f"  KV-Cache {length:>9,} tok -> OK  (Peak VRAM: {row['peak_vram_gib']:.3f} GiB, {row['sec']}s)")
-        except torch.cuda.OutOfMemoryError:
-            oom_first_hit = length
-            row = {
-                "tokens": length,
-                "status": "OOM",
-                "peak_vram_gib": round(peak_vram_gib(), 3),
-                "sec": round(time.perf_counter() - t0, 2),
-            }
-            results.append(row)
-            print(f"  KV-Cache {length:>9,} tok -> OOM (Peak VRAM: {row['peak_vram_gib']:.3f} GiB)")
-            break
-        finally:
-            past_kv = None
+        gc.collect()
+        if torch.cuda.is_available():
+            torch.cuda.empty_cache()
+
+    # Phase B: Exact 1-token decode KV-cache hardware OOM probe (runs in <5s if Phase A timed out)
+    if oom_first_hit is None and torch.cuda.is_available():
+        from transformers.cache_utils import DynamicCache
+
+        print("  [Phase B] Probing exact hardware FP16 KV-Cache OOM cliff (real DynamicCache + 1-tok decode)...")
+        probe_lengths = [131_072, 262_144, 524_288, 786_432, 917_504, 1_048_576, 1_179_648, 1_310_720]
+        n_layers = int(model.config.num_hidden_layers)
+        n_kv_heads = int(getattr(model.config, "num_key_value_heads", model.config.num_attention_heads))
+        head_dim = int(getattr(model.config, "head_dim", model.config.hidden_size // model.config.num_attention_heads))
+        one_tok = torch.from_numpy(tape[0:1]).long().unsqueeze(0).to(DEVICE)
+
+        for length in probe_lengths:
+            reset_vram_stats()
+            t0 = time.perf_counter()
+            cache = None
             out = None
-            inp = None
-            gc.collect()
-            if torch.cuda.is_available():
-                torch.cuda.empty_cache()
-    return {"oom_first_hit": oom_first_hit, "sweep": results}
+            try:
+                cache = DynamicCache()
+                for layer_idx in range(n_layers):
+                    k = torch.empty((1, n_kv_heads, length, head_dim), dtype=DTYPE, device=DEVICE)
+                    v = torch.empty((1, n_kv_heads, length, head_dim), dtype=DTYPE, device=DEVICE)
+                    cache.update(k, v, layer_idx)
+                out = model.model(input_ids=one_tok, past_key_values=cache, use_cache=True)
+                torch.cuda.synchronize()
+                row = {
+                    "tokens": length,
+                    "status": "OK",
+                    "peak_vram_gib": round(peak_vram_gib(), 3),
+                    "sec": round(time.perf_counter() - t0, 3),
+                    "method": "decode_kv_probe",
+                }
+                probe_results.append(row)
+                print(
+                    f"  KV-Decode  {length:>9,} tok -> OK  "
+                    f"(Peak VRAM: {row['peak_vram_gib']:.3f} GiB, {row['sec']}s)"
+                )
+            except torch.cuda.OutOfMemoryError:
+                oom_first_hit = length
+                oom_detection_method = "decode_kv_probe"
+                row = {
+                    "tokens": length,
+                    "status": "OOM",
+                    "peak_vram_gib": round(peak_vram_gib(), 3),
+                    "sec": round(time.perf_counter() - t0, 3),
+                    "method": "decode_kv_probe",
+                }
+                probe_results.append(row)
+                print(f"  KV-Decode  {length:>9,} tok -> OOM (Peak VRAM: {row['peak_vram_gib']:.3f} GiB)")
+                break
+            finally:
+                cache = None
+                out = None
+                gc.collect()
+                if torch.cuda.is_available():
+                    torch.cuda.empty_cache()
+
+    # Merge into unified `sweep` list for downstream plotting (prefer incremental_prefill when both OK)
+    by_tok: Dict[int, Dict] = {}
+    for r in probe_results:
+        if r["status"] in ("OK", "OOM"):
+            by_tok[r["tokens"]] = r
+    for r in prefill_results:
+        if r["status"] in ("OK", "OOM"):
+            by_tok[r["tokens"]] = r
+    merged_sweep = [by_tok[t] for t in sorted(by_tok.keys())]
+
+    return {
+        "oom_first_hit": oom_first_hit,
+        "oom_detection_method": oom_detection_method,
+        "timeout_sec": timeout_sec,
+        "prefill_sweep": prefill_results,
+        "decode_kv_oom_probe": probe_results,
+        "sweep": merged_sweep,
+    }
 
 
 # =============================================================================
@@ -992,9 +1126,9 @@ def evaluate_engine(
             },
         ]
         prompt = tokenizer.apply_chat_template(messages, tokenize=False, add_generation_prompt=True)
-        inp = tokenizer(prompt, return_tensors="pt").input_ids.to(DEVICE)
+        enc = tokenizer(prompt, return_tensors="pt").to(DEVICE)
         out = model.generate(
-            inp,
+            **enc,
             max_new_tokens=64,
             do_sample=False,
             repetition_penalty=1.0,
@@ -1003,7 +1137,7 @@ def evaluate_engine(
             top_k=None,
             pad_token_id=tokenizer.eos_token_id,
         )
-        pred = tokenizer.decode(out[0, inp.shape[1] :], skip_special_tokens=True).strip()
+        pred = tokenizer.decode(out[0, enc["input_ids"].shape[1] :], skip_special_tokens=True).strip()
         em = float(all(exp in pred for exp in p.expected))
         suite_stats[suite_key]["em"].append(em)
 
@@ -1050,11 +1184,27 @@ def evaluate_engine(
 # 6. Main Entrypoint
 # =============================================================================
 
+def _atomic_save_receipt(receipt: Dict, out_path: str, drive_out_dir: str = "") -> None:
+    tmp_path = out_path + ".tmp"
+    with open(tmp_path, "w", encoding="utf-8") as f:
+        json.dump(receipt, f, indent=2)
+    os.replace(tmp_path, out_path)
+    if drive_out_dir:
+        try:
+            os.makedirs(drive_out_dir, exist_ok=True)
+            dst = os.path.join(drive_out_dir, os.path.basename(out_path))
+            shutil.copy2(out_path, dst)
+        except Exception as exc:
+            print(f"  [WARN] Could not mirror checkpoint to Drive ({exc})")
+
+
 def main():
-    parser = argparse.ArgumentParser(description="CRLEM-v2 v0.3.1-alpha Single-T4 Zero-Cheat Benchmark")
+    parser = argparse.ArgumentParser(description="CRLEM-v2 v0.4.0-rc1 Single-T4 Zero-Cheat Benchmark")
     parser.add_argument("--mode", choices=["quick_demo", "full_10m"], default="quick_demo")
-    parser.add_argument("--out", default="t4_crlem_v2_receipt.json")
+    parser.add_argument("--out", default="crlem_t4_results.json")
+    parser.add_argument("--drive-out-dir", default="", help="Optional Google Drive folder for live checkpoint mirrors")
     parser.add_argument("--skip-oom-sweep", action="store_true")
+    parser.add_argument("--oom-sweep-timeout", type=float, default=120.0, help="Wall-clock cap (s) for incremental KV prefill before 1-tok decode probe")
     parser.add_argument("--run-ablations", action="store_true")
     parser.add_argument("--skip-dense-rag", action="store_true")
     parser.add_argument("--whiten-mode", choices=["soft", "hard", "none"], default="soft")
@@ -1067,9 +1217,11 @@ def main():
     scales = [131_072, 1_048_576] if args.mode == "quick_demo" else [131_072, 1_048_576, 10_000_000]
     t_start = time.perf_counter()
 
-    print(f"=== CRLEM-v2 v0.3.1-alpha Target A Benchmark ({args.mode}, whiten={whiten_mode}, alpha={args.shell_alpha}) on {DEVICE} ===")
+    print(f"=== CRLEM-v2 v0.4.0-rc1 Target A Benchmark ({args.mode}, whiten={whiten_mode}, alpha={args.shell_alpha}) on {DEVICE} ===")
+    gpu_total_gib = 0.0
     if torch.cuda.is_available():
-        print(f"GPU: {torch.cuda.get_device_name(0)} | VRAM: {torch.cuda.get_device_properties(0).total_memory / (1024**3):.2f} GiB")
+        gpu_total_gib = round(torch.cuda.get_device_properties(0).total_memory / (1024 ** 3), 3)
+        print(f"GPU: {torch.cuda.get_device_name(0)} | VRAM: {gpu_total_gib:.2f} GiB | PyTorch: {torch.__version__} | Transformers: {transformers.__version__}")
 
     tokenizer = AutoTokenizer.from_pretrained(MODEL_ID)
     model = load_causal_lm_compat(MODEL_ID, DTYPE, DEVICE)
@@ -1097,7 +1249,10 @@ def main():
 
     receipt = {
         "meta": {
-            "version": "v0.3.1-alpha",
+            "version": "v0.4.0-rc1",
+            "author": "Shlok Bendkule",
+            "orcid": "0009-0004-8376-4387",
+            "timestamp_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
             "model_id": MODEL_ID,
             "mode": args.mode,
             "scales": scales,
@@ -1107,16 +1262,22 @@ def main():
             "srht_rounds": 2,
             "whiten_mode": whiten_mode,
             "gpu": torch.cuda.get_device_name(0) if torch.cuda.is_available() else "CPU",
+            "gpu_total_vram_gib": gpu_total_gib,
+            "torch_version": torch.__version__,
+            "cuda_version": str(torch.version.cuda),
+            "transformers_version": transformers.__version__,
             "dtype": str(DTYPE),
             "hook_layer_idx": extractor.hook_layer_idx,
             "seed": SEED,
+            "status": "in_progress",
         },
         "base_kv_oom_sweep": None,
         "results": [],
     }
 
     if not args.skip_oom_sweep and torch.cuda.is_available():
-        receipt["base_kv_oom_sweep"] = sweep_base_kv_oom(model, tape)
+        receipt["base_kv_oom_sweep"] = sweep_base_kv_oom(model, tape, timeout_sec=args.oom_sweep_timeout)
+        _atomic_save_receipt(receipt, args.out, args.drive_out_dir)
 
     unit_bands_mm, positions = encode_stream_to_memmap(
         model, e8_encoder, extractor, tape, whiten_mode=whiten_mode
@@ -1145,6 +1306,7 @@ def main():
         receipt["results"].append(
             evaluate_engine("CRLEM-v2 (Exact 3P-E8)", crlem_idx, "crlem", DEVICE, model, tokenizer, e8_encoder, extractor, tape, probes, scale)
         )
+        _atomic_save_receipt(receipt, args.out, args.drive_out_dir)
         del crlem_idx
 
         # 2. Truly Byte-Matched FAISS IVF-SQ8 (76 B/slot)
@@ -1202,6 +1364,7 @@ def main():
                 receipt["results"].append(
                     evaluate_engine("Dense-RAG (bge-small)", dense_rag, "dense_rag", "cpu+gpu", model, tokenizer, e8_encoder, extractor, tape, probes, scale)
                 )
+                _atomic_save_receipt(receipt, args.out, args.drive_out_dir)
                 del dense_rag
             except Exception as exc:
                 print(f"  [WARN] Dense-RAG skipped ({exc})")
@@ -1241,12 +1404,14 @@ def main():
                 )
                 del ab_idx, ab_enc
 
+        _atomic_save_receipt(receipt, args.out, args.drive_out_dir)
         reset_vram_stats()
 
+    receipt["meta"]["status"] = "completed"
     receipt["meta"]["total_wall_sec"] = round(time.perf_counter() - t_start, 2)
-    with open(args.out, "w", encoding="utf-8") as f:
-        json.dump(receipt, f, indent=2)
-    print(f"\n[DONE] Saved full v0.3.1-alpha receipt to {args.out} in {receipt['meta']['total_wall_sec']}s.")
+    _atomic_save_receipt(receipt, args.out, args.drive_out_dir)
+    raw_sha = hashlib.sha256(Path(args.out).read_bytes()).hexdigest()[:16]
+    print(f"\n[DONE] Saved full v0.4.0-rc1 receipt to {args.out} (sha256={raw_sha}) in {receipt['meta']['total_wall_sec']}s.")
 
 
 if __name__ == "__main__":

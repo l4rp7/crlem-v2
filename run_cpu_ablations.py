@@ -18,7 +18,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 
-from test_e8_math import closed_form_e8_3probe
+from test_e8_math import exact_e8_topP_np
 
 
 SEED = 20261210
@@ -121,9 +121,9 @@ def quantize_bands(unit_bands: np.ndarray, method: str) -> np.ndarray:
     flat_u = unit_bands.reshape(N * B, 8).astype(np.float64)
     v = flat_u * SHELL_ALPHA
     if method == "e8_3probe":
-        pts = closed_form_e8_3probe(v)
+        pts, _ = exact_e8_topP_np(v, P=3)
     elif method == "e8_1probe":
-        pts = closed_form_e8_3probe(v)[:, :1, :]
+        pts, _ = exact_e8_topP_np(v, P=1)
     elif method == "z8_3probe":
         pts = encode_z8_3probe(v)
     elif method == "simhash":
