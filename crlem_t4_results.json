@@ -1,0 +1,1798 @@
+{
+  "meta": {
+    "version": "v0.4.0",
+    "author": "Shlok Bendkule",
+    "orcid": "0009-0004-8376-4387",
+    "timestamp_utc": "2026-12-15T06:15:39Z",
+    "model_id": "Qwen/Qwen2.5-0.5B-Instruct",
+    "semantic_backbone_id": "BAAI/bge-small-en-v1.5",
+    "mode": "full_10m",
+    "scales": [
+      131072,
+      1048576,
+      10000000
+    ],
+    "span_win": 32,
+    "span_stride": 16,
+    "num_bands": 24,
+    "key_dim": 192,
+    "probe_cap": 256,
+    "shell_alpha": 1.8,
+    "srht_rounds": 2,
+    "whiten_mode": "none",
+    "gpu": "Tesla T4",
+    "gpu_total_vram_gib": 14.562,
+    "torch_version": "2.11.0+cu130",
+    "cuda_version": "13.0",
+    "transformers_version": "5.20.2",
+    "dtype": "torch.float16",
+    "seed": 20261208,
+    "status": "completed",
+    "frozen_layer15_diagnostic_ref": {
+      "receipt_sha256": "8a7102e919e305a763aa7f914f2fe0144b4b5e636d14b80a558b16dd8bf8cc85",
+      "finding": "Frozen Qwen2.5-0.5B layer-15 RMS-pooled states cap exact FP32 FAISS FlatIP at 9.87% (131K), 7.24% (1M), and 5.92% (10M) R@8 due to causal-decoder query-document misalignment; decoupled to 33M-param retrieval-aligned BGE-small in v0.4.0."
+    },
+    "total_wall_sec": 2310.74
+  },
+  "base_kv_oom_sweep": {
+    "oom_first_hit": 786432,
+    "oom_detection_method": "decode_kv_probe",
+    "timeout_sec": 120.0,
+    "prefill_sweep": [
+      {
+        "tokens": 32768,
+        "status": "OK",
+        "peak_vram_gib": 1.527,
+        "sec": 9.66,
+        "method": "incremental_prefill"
+      },
+      {
+        "tokens": 65536,
+        "status": "OK",
+        "peak_vram_gib": 2.058,
+        "sec": 32.54,
+        "method": "incremental_prefill"
+      },
+      {
+        "tokens": 131072,
+        "reached_tokens": 126976,
+        "status": "TIMEOUT_QUADRATIC_PREFILL",
+        "peak_vram_gib": 3.054,
+        "sec": 123.07,
+        "method": "incremental_prefill"
+      }
+    ],
+    "decode_kv_oom_probe": [
+      {
+        "tokens": 131072,
+        "status": "OK",
+        "peak_vram_gib": 3.998,
+        "sec": 0.542,
+        "method": "decode_kv_probe"
+      },
+      {
+        "tokens": 262144,
+        "status": "OK",
+        "peak_vram_gib": 7.005,
+        "sec": 0.885,
+        "method": "decode_kv_probe"
+      },
+      {
+        "tokens": 524288,
+        "status": "OK",
+        "peak_vram_gib": 13.019,
+        "sec": 1.775,
+        "method": "decode_kv_probe"
+      },
+      {
+        "tokens": 786432,
+        "status": "OOM",
+        "peak_vram_gib": 13.741,
+        "sec": 0.308,
+        "method": "decode_kv_probe"
+      }
+    ],
+    "sweep": [
+      {
+        "tokens": 32768,
+        "status": "OK",
+        "peak_vram_gib": 1.527,
+        "sec": 9.66,
+        "method": "incremental_prefill"
+      },
+      {
+        "tokens": 65536,
+        "status": "OK",
+        "peak_vram_gib": 2.058,
+        "sec": 32.54,
+        "method": "incremental_prefill"
+      },
+      {
+        "tokens": 131072,
+        "status": "OK",
+        "peak_vram_gib": 3.998,
+        "sec": 0.542,
+        "method": "decode_kv_probe"
+      },
+      {
+        "tokens": 262144,
+        "status": "OK",
+        "peak_vram_gib": 7.005,
+        "sec": 0.885,
+        "method": "decode_kv_probe"
+      },
+      {
+        "tokens": 524288,
+        "status": "OK",
+        "peak_vram_gib": 13.019,
+        "sec": 1.775,
+        "method": "decode_kv_probe"
+      },
+      {
+        "tokens": 786432,
+        "status": "OOM",
+        "peak_vram_gib": 13.741,
+        "sec": 0.308,
+        "method": "decode_kv_probe"
+      }
+    ]
+  },
+  "results": [
+    {
+      "engine": "CRLEM-v2-Hybrid (E8+Sparse)",
+      "scale": 131072,
+      "index_device": "cuda+cpu",
+      "index_mb": 9.862,
+      "peak_vram_gib": 1.047,
+      "rss_gib": 3.145,
+      "p50_ms": 14.67,
+      "p95_ms": 15.92,
+      "suites": {
+        "niah": {
+          "recall": 100.0,
+          "em": 100.0
+        },
+        "paraphrase_niah": {
+          "recall": 75.0,
+          "em": 31.25
+        },
+        "ruler_mk": {
+          "recall": 100.0,
+          "em": 90.0
+        },
+        "ruler_mv": {
+          "recall": 100.0,
+          "em": 10.0
+        },
+        "ruler_vt": {
+          "recall": 90.0,
+          "em": 0.0
+        },
+        "near_collision": {
+          "recall": 100.0,
+          "em": 93.75
+        },
+        "key_overwrite_autonomous": {
+          "recall": 93.33,
+          "em": 13.33
+        },
+        "key_overwrite_tombstoned": {
+          "recall": 100.0,
+          "em": 86.67
+        }
+      },
+      "overall_recall": 96.05,
+      "overall_em": 68.42
+    },
+    {
+      "engine": "CRLEM-v2-E8 (Exact 6P-E8)",
+      "scale": 131072,
+      "index_device": "cuda",
+      "index_mb": 8.344,
+      "peak_vram_gib": 1.047,
+      "rss_gib": 3.145,
+      "p50_ms": 13.56,
+      "p95_ms": 15.11,
+      "suites": {
+        "niah": {
+          "recall": 42.0,
+          "em": 42.0
+        },
+        "paraphrase_niah": {
+          "recall": 75.0,
+          "em": 37.5
+        },
+        "ruler_mk": {
+          "recall": 15.0,
+          "em": 15.0
+        },
+        "ruler_mv": {
+          "recall": 32.5,
+          "em": 0.0
+        },
+        "ruler_vt": {
+          "recall": 12.5,
+          "em": 0.0
+        },
+        "near_collision": {
+          "recall": 18.75,
+          "em": 18.75
+        },
+        "key_overwrite_autonomous": {
+          "recall": 26.67,
+          "em": 20.0
+        },
+        "key_overwrite_tombstoned": {
+          "recall": 66.67,
+          "em": 53.33
+        }
+      },
+      "overall_recall": 37.83,
+      "overall_em": 28.95
+    },
+    {
+      "engine": "BM25 Okapi Lexical",
+      "scale": 131072,
+      "index_device": "cpu",
+      "index_mb": 1.518,
+      "peak_vram_gib": 1.039,
+      "rss_gib": 3.145,
+      "p50_ms": 0.67,
+      "p95_ms": 0.83,
+      "suites": {
+        "niah": {
+          "recall": 100.0,
+          "em": 94.0
+        },
+        "paraphrase_niah": {
+          "recall": 0.0,
+          "em": 0.0
+        },
+        "ruler_mk": {
+          "recall": 100.0,
+          "em": 85.0
+        },
+        "ruler_mv": {
+          "recall": 100.0,
+          "em": 60.0
+        },
+        "ruler_vt": {
+          "recall": 100.0,
+          "em": 0.0
+        },
+        "near_collision": {
+          "recall": 100.0,
+          "em": 100.0
+        },
+        "key_overwrite_autonomous": {
+          "recall": 100.0,
+          "em": 13.33
+        },
+        "key_overwrite_tombstoned": {
+          "recall": 100.0,
+          "em": 93.33
+        }
+      },
+      "overall_recall": 89.47,
+      "overall_em": 67.11
+    },
+    {
+      "engine": "Dense-RAG (bge-small 384D)",
+      "scale": 131072,
+      "index_device": "cpu+gpu",
+      "index_mb": 12.03,
+      "peak_vram_gib": 1.039,
+      "rss_gib": 3.169,
+      "p50_ms": 9.7,
+      "p95_ms": 10.47,
+      "suites": {
+        "niah": {
+          "recall": 44.0,
+          "em": 42.0
+        },
+        "paraphrase_niah": {
+          "recall": 87.5,
+          "em": 31.25
+        },
+        "ruler_mk": {
+          "recall": 5.0,
+          "em": 5.0
+        },
+        "ruler_mv": {
+          "recall": 35.0,
+          "em": 0.0
+        },
+        "ruler_vt": {
+          "recall": 15.0,
+          "em": 0.0
+        },
+        "near_collision": {
+          "recall": 18.75,
+          "em": 18.75
+        },
+        "key_overwrite_autonomous": {
+          "recall": 26.67,
+          "em": 13.33
+        },
+        "key_overwrite_tombstoned": {
+          "recall": 73.33,
+          "em": 60.0
+        }
+      },
+      "overall_recall": 39.47,
+      "overall_em": 26.97
+    },
+    {
+      "engine": "Hybrid-RAG (BM25+BGE 384D)",
+      "scale": 131072,
+      "index_device": "cpu+gpu",
+      "index_mb": 13.548,
+      "peak_vram_gib": 1.039,
+      "rss_gib": 3.169,
+      "p50_ms": 10.57,
+      "p95_ms": 11.61,
+      "suites": {
+        "niah": {
+          "recall": 100.0,
+          "em": 96.0
+        },
+        "paraphrase_niah": {
+          "recall": 87.5,
+          "em": 50.0
+        },
+        "ruler_mk": {
+          "recall": 100.0,
+          "em": 95.0
+        },
+        "ruler_mv": {
+          "recall": 100.0,
+          "em": 50.0
+        },
+        "ruler_vt": {
+          "recall": 92.5,
+          "em": 0.0
+        },
+        "near_collision": {
+          "recall": 100.0,
+          "em": 93.75
+        },
+        "key_overwrite_autonomous": {
+          "recall": 93.33,
+          "em": 6.67
+        },
+        "key_overwrite_tombstoned": {
+          "recall": 100.0,
+          "em": 86.67
+        }
+      },
+      "overall_recall": 97.53,
+      "overall_em": 71.71
+    },
+    {
+      "engine": "FAISS IVF-SQ8 (192D)",
+      "scale": 131072,
+      "index_device": "cpu",
+      "index_mb": 1.782,
+      "peak_vram_gib": 1.039,
+      "rss_gib": 3.176,
+      "p50_ms": 10.13,
+      "p95_ms": 10.89,
+      "suites": {
+        "niah": {
+          "recall": 42.0,
+          "em": 42.0
+        },
+        "paraphrase_niah": {
+          "recall": 75.0,
+          "em": 37.5
+        },
+        "ruler_mk": {
+          "recall": 15.0,
+          "em": 15.0
+        },
+        "ruler_mv": {
+          "recall": 32.5,
+          "em": 0.0
+        },
+        "ruler_vt": {
+          "recall": 12.5,
+          "em": 0.0
+        },
+        "near_collision": {
+          "recall": 18.75,
+          "em": 18.75
+        },
+        "key_overwrite_autonomous": {
+          "recall": 33.33,
+          "em": 13.33
+        },
+        "key_overwrite_tombstoned": {
+          "recall": 60.0,
+          "em": 46.67
+        }
+      },
+      "overall_recall": 37.83,
+      "overall_em": 27.63
+    },
+    {
+      "engine": "FAISS IVF-PQ (192D, 28B)",
+      "scale": 131072,
+      "index_device": "cpu",
+      "index_mb": 0.593,
+      "peak_vram_gib": 1.039,
+      "rss_gib": 3.178,
+      "p50_ms": 10.47,
+      "p95_ms": 11.69,
+      "suites": {
+        "niah": {
+          "recall": 38.0,
+          "em": 38.0
+        },
+        "paraphrase_niah": {
+          "recall": 81.25,
+          "em": 31.25
+        },
+        "ruler_mk": {
+          "recall": 10.0,
+          "em": 10.0
+        },
+        "ruler_mv": {
+          "recall": 25.0,
+          "em": 0.0
+        },
+        "ruler_vt": {
+          "recall": 12.5,
+          "em": 0.0
+        },
+        "near_collision": {
+          "recall": 18.75,
+          "em": 12.5
+        },
+        "key_overwrite_autonomous": {
+          "recall": 26.67,
+          "em": 20.0
+        },
+        "key_overwrite_tombstoned": {
+          "recall": 60.0,
+          "em": 53.33
+        }
+      },
+      "overall_recall": 35.36,
+      "overall_em": 25.66
+    },
+    {
+      "engine": "FAISS FlatIP (192D exact)",
+      "scale": 131072,
+      "index_device": "cpu",
+      "index_mb": 6.031,
+      "peak_vram_gib": 1.039,
+      "rss_gib": 3.178,
+      "p50_ms": 10.64,
+      "p95_ms": 11.39,
+      "suites": {
+        "niah": {
+          "recall": 42.0,
+          "em": 42.0
+        },
+        "paraphrase_niah": {
+          "recall": 81.25,
+          "em": 43.75
+        },
+        "ruler_mk": {
+          "recall": 15.0,
+          "em": 15.0
+        },
+        "ruler_mv": {
+          "recall": 32.5,
+          "em": 0.0
+        },
+        "ruler_vt": {
+          "recall": 12.5,
+          "em": 0.0
+        },
+        "near_collision": {
+          "recall": 18.75,
+          "em": 18.75
+        },
+        "key_overwrite_autonomous": {
+          "recall": 26.67,
+          "em": 20.0
+        },
+        "key_overwrite_tombstoned": {
+          "recall": 60.0,
+          "em": 46.67
+        }
+      },
+      "overall_recall": 37.83,
+      "overall_em": 28.95
+    },
+    {
+      "engine": "Ablation 6P-E8 (a=2.45)",
+      "scale": 131072,
+      "index_device": "cuda",
+      "index_mb": 8.344,
+      "peak_vram_gib": 1.247,
+      "rss_gib": 3.178,
+      "p50_ms": 13.83,
+      "p95_ms": 15.76,
+      "suites": {
+        "niah": {
+          "recall": 42.0,
+          "em": 42.0
+        },
+        "paraphrase_niah": {
+          "recall": 68.75,
+          "em": 37.5
+        },
+        "ruler_mk": {
+          "recall": 15.0,
+          "em": 15.0
+        },
+        "ruler_mv": {
+          "recall": 35.0,
+          "em": 0.0
+        },
+        "ruler_vt": {
+          "recall": 17.5,
+          "em": 0.0
+        },
+        "near_collision": {
+          "recall": 18.75,
+          "em": 18.75
+        },
+        "key_overwrite_autonomous": {
+          "recall": 26.67,
+          "em": 20.0
+        },
+        "key_overwrite_tombstoned": {
+          "recall": 66.67,
+          "em": 53.33
+        }
+      },
+      "overall_recall": 37.66,
+      "overall_em": 28.95
+    },
+    {
+      "engine": "Ablation Exact 6P-Z8",
+      "scale": 131072,
+      "index_device": "cuda",
+      "index_mb": 8.344,
+      "peak_vram_gib": 1.207,
+      "rss_gib": 3.178,
+      "p50_ms": 12.13,
+      "p95_ms": 13.3,
+      "suites": {
+        "niah": {
+          "recall": 42.0,
+          "em": 42.0
+        },
+        "paraphrase_niah": {
+          "recall": 81.25,
+          "em": 37.5
+        },
+        "ruler_mk": {
+          "recall": 15.0,
+          "em": 15.0
+        },
+        "ruler_mv": {
+          "recall": 32.5,
+          "em": 0.0
+        },
+        "ruler_vt": {
+          "recall": 12.5,
+          "em": 0.0
+        },
+        "near_collision": {
+          "recall": 18.75,
+          "em": 18.75
+        },
+        "key_overwrite_autonomous": {
+          "recall": 26.67,
+          "em": 20.0
+        },
+        "key_overwrite_tombstoned": {
+          "recall": 66.67,
+          "em": 53.33
+        }
+      },
+      "overall_recall": 38.49,
+      "overall_em": 28.95
+    },
+    {
+      "engine": "Ablation 1P-E8",
+      "scale": 131072,
+      "index_device": "cuda",
+      "index_mb": 8.344,
+      "peak_vram_gib": 1.117,
+      "rss_gib": 3.178,
+      "p50_ms": 14.12,
+      "p95_ms": 15.37,
+      "suites": {
+        "niah": {
+          "recall": 42.0,
+          "em": 42.0
+        },
+        "paraphrase_niah": {
+          "recall": 81.25,
+          "em": 43.75
+        },
+        "ruler_mk": {
+          "recall": 15.0,
+          "em": 15.0
+        },
+        "ruler_mv": {
+          "recall": 35.0,
+          "em": 0.0
+        },
+        "ruler_vt": {
+          "recall": 12.5,
+          "em": 0.0
+        },
+        "near_collision": {
+          "recall": 18.75,
+          "em": 18.75
+        },
+        "key_overwrite_autonomous": {
+          "recall": 26.67,
+          "em": 20.0
+        },
+        "key_overwrite_tombstoned": {
+          "recall": 66.67,
+          "em": 53.33
+        }
+      },
+      "overall_recall": 38.65,
+      "overall_em": 29.61
+    },
+    {
+      "engine": "Ablation SimHash",
+      "scale": 131072,
+      "index_device": "cuda",
+      "index_mb": 8.344,
+      "peak_vram_gib": 1.12,
+      "rss_gib": 3.178,
+      "p50_ms": 12.08,
+      "p95_ms": 13.34,
+      "suites": {
+        "niah": {
+          "recall": 42.0,
+          "em": 42.0
+        },
+        "paraphrase_niah": {
+          "recall": 75.0,
+          "em": 37.5
+        },
+        "ruler_mk": {
+          "recall": 15.0,
+          "em": 15.0
+        },
+        "ruler_mv": {
+          "recall": 30.0,
+          "em": 0.0
+        },
+        "ruler_vt": {
+          "recall": 15.0,
+          "em": 0.0
+        },
+        "near_collision": {
+          "recall": 18.75,
+          "em": 18.75
+        },
+        "key_overwrite_autonomous": {
+          "recall": 26.67,
+          "em": 20.0
+        },
+        "key_overwrite_tombstoned": {
+          "recall": 66.67,
+          "em": 53.33
+        }
+      },
+      "overall_recall": 37.83,
+      "overall_em": 28.95
+    },
+    {
+      "engine": "CRLEM-v2-Hybrid (E8+Sparse)",
+      "scale": 1048576,
+      "index_device": "cuda+cpu",
+      "index_mb": 34.707,
+      "peak_vram_gib": 1.063,
+      "rss_gib": 3.25,
+      "p50_ms": 16.6,
+      "p95_ms": 17.91,
+      "suites": {
+        "niah": {
+          "recall": 100.0,
+          "em": 92.0
+        },
+        "paraphrase_niah": {
+          "recall": 68.75,
+          "em": 18.75
+        },
+        "ruler_mk": {
+          "recall": 100.0,
+          "em": 55.0
+        },
+        "ruler_mv": {
+          "recall": 100.0,
+          "em": 0.0
+        },
+        "ruler_vt": {
+          "recall": 72.5,
+          "em": 0.0
+        },
+        "near_collision": {
+          "recall": 100.0,
+          "em": 87.5
+        },
+        "key_overwrite_autonomous": {
+          "recall": 93.33,
+          "em": 26.67
+        },
+        "key_overwrite_tombstoned": {
+          "recall": 100.0,
+          "em": 46.67
+        }
+      },
+      "overall_recall": 94.24,
+      "overall_em": 55.92
+    },
+    {
+      "engine": "CRLEM-v2-E8 (Exact 6P-E8)",
+      "scale": 1048576,
+      "index_device": "cuda",
+      "index_mb": 24.75,
+      "peak_vram_gib": 1.063,
+      "rss_gib": 3.25,
+      "p50_ms": 14.27,
+      "p95_ms": 15.84,
+      "suites": {
+        "niah": {
+          "recall": 36.0,
+          "em": 30.0
+        },
+        "paraphrase_niah": {
+          "recall": 81.25,
+          "em": 31.25
+        },
+        "ruler_mk": {
+          "recall": 5.0,
+          "em": 0.0
+        },
+        "ruler_mv": {
+          "recall": 27.5,
+          "em": 0.0
+        },
+        "ruler_vt": {
+          "recall": 10.0,
+          "em": 0.0
+        },
+        "near_collision": {
+          "recall": 0.0,
+          "em": 0.0
+        },
+        "key_overwrite_autonomous": {
+          "recall": 46.67,
+          "em": 20.0
+        },
+        "key_overwrite_tombstoned": {
+          "recall": 66.67,
+          "em": 53.33
+        }
+      },
+      "overall_recall": 34.7,
+      "overall_em": 20.39
+    },
+    {
+      "engine": "BM25 Okapi Lexical",
+      "scale": 1048576,
+      "index_device": "cpu",
+      "index_mb": 9.958,
+      "peak_vram_gib": 1.039,
+      "rss_gib": 3.25,
+      "p50_ms": 2.19,
+      "p95_ms": 2.44,
+      "suites": {
+        "niah": {
+          "recall": 100.0,
+          "em": 90.0
+        },
+        "paraphrase_niah": {
+          "recall": 0.0,
+          "em": 0.0
+        },
+        "ruler_mk": {
+          "recall": 100.0,
+          "em": 65.0
+        },
+        "ruler_mv": {
+          "recall": 100.0,
+          "em": 60.0
+        },
+        "ruler_vt": {
+          "recall": 100.0,
+          "em": 0.0
+        },
+        "near_collision": {
+          "recall": 100.0,
+          "em": 75.0
+        },
+        "key_overwrite_autonomous": {
+          "recall": 100.0,
+          "em": 26.67
+        },
+        "key_overwrite_tombstoned": {
+          "recall": 100.0,
+          "em": 40.0
+        }
+      },
+      "overall_recall": 89.47,
+      "overall_em": 56.58
+    },
+    {
+      "engine": "Dense-RAG (bge-small 384D)",
+      "scale": 1048576,
+      "index_device": "cpu+gpu",
+      "index_mb": 96.249,
+      "peak_vram_gib": 1.039,
+      "rss_gib": 3.347,
+      "p50_ms": 17.69,
+      "p95_ms": 19.05,
+      "suites": {
+        "niah": {
+          "recall": 34.0,
+          "em": 30.0
+        },
+        "paraphrase_niah": {
+          "recall": 100.0,
+          "em": 37.5
+        },
+        "ruler_mk": {
+          "recall": 5.0,
+          "em": 0.0
+        },
+        "ruler_mv": {
+          "recall": 32.5,
+          "em": 0.0
+        },
+        "ruler_vt": {
+          "recall": 7.5,
+          "em": 0.0
+        },
+        "near_collision": {
+          "recall": 0.0,
+          "em": 0.0
+        },
+        "key_overwrite_autonomous": {
+          "recall": 40.0,
+          "em": 20.0
+        },
+        "key_overwrite_tombstoned": {
+          "recall": 60.0,
+          "em": 33.33
+        }
+      },
+      "overall_recall": 34.87,
+      "overall_em": 19.08
+    },
+    {
+      "engine": "Hybrid-RAG (BM25+BGE 384D)",
+      "scale": 1048576,
+      "index_device": "cpu+gpu",
+      "index_mb": 106.206,
+      "peak_vram_gib": 1.039,
+      "rss_gib": 3.347,
+      "p50_ms": 20.61,
+      "p95_ms": 21.77,
+      "suites": {
+        "niah": {
+          "recall": 100.0,
+          "em": 88.0
+        },
+        "paraphrase_niah": {
+          "recall": 100.0,
+          "em": 37.5
+        },
+        "ruler_mk": {
+          "recall": 100.0,
+          "em": 50.0
+        },
+        "ruler_mv": {
+          "recall": 100.0,
+          "em": 10.0
+        },
+        "ruler_vt": {
+          "recall": 72.5,
+          "em": 0.0
+        },
+        "near_collision": {
+          "recall": 100.0,
+          "em": 81.25
+        },
+        "key_overwrite_autonomous": {
+          "recall": 100.0,
+          "em": 20.0
+        },
+        "key_overwrite_tombstoned": {
+          "recall": 100.0,
+          "em": 60.0
+        }
+      },
+      "overall_recall": 98.19,
+      "overall_em": 56.58
+    },
+    {
+      "engine": "FAISS IVF-SQ8 (192D)",
+      "scale": 1048576,
+      "index_device": "cpu",
+      "index_mb": 14.251,
+      "peak_vram_gib": 1.039,
+      "rss_gib": 3.253,
+      "p50_ms": 10.54,
+      "p95_ms": 11.39,
+      "suites": {
+        "niah": {
+          "recall": 36.0,
+          "em": 30.0
+        },
+        "paraphrase_niah": {
+          "recall": 93.75,
+          "em": 37.5
+        },
+        "ruler_mk": {
+          "recall": 5.0,
+          "em": 0.0
+        },
+        "ruler_mv": {
+          "recall": 30.0,
+          "em": 0.0
+        },
+        "ruler_vt": {
+          "recall": 10.0,
+          "em": 0.0
+        },
+        "near_collision": {
+          "recall": 0.0,
+          "em": 0.0
+        },
+        "key_overwrite_autonomous": {
+          "recall": 40.0,
+          "em": 26.67
+        },
+        "key_overwrite_tombstoned": {
+          "recall": 66.67,
+          "em": 40.0
+        }
+      },
+      "overall_recall": 35.53,
+      "overall_em": 20.39
+    },
+    {
+      "engine": "FAISS IVF-PQ (192D, 28B)",
+      "scale": 1048576,
+      "index_device": "cpu",
+      "index_mb": 3.437,
+      "peak_vram_gib": 1.039,
+      "rss_gib": 3.261,
+      "p50_ms": 10.75,
+      "p95_ms": 11.79,
+      "suites": {
+        "niah": {
+          "recall": 30.0,
+          "em": 28.0
+        },
+        "paraphrase_niah": {
+          "recall": 75.0,
+          "em": 12.5
+        },
+        "ruler_mk": {
+          "recall": 0.0,
+          "em": 0.0
+        },
+        "ruler_mv": {
+          "recall": 27.5,
+          "em": 10.0
+        },
+        "ruler_vt": {
+          "recall": 12.5,
+          "em": 0.0
+        },
+        "near_collision": {
+          "recall": 0.0,
+          "em": 0.0
+        },
+        "key_overwrite_autonomous": {
+          "recall": 20.0,
+          "em": 20.0
+        },
+        "key_overwrite_tombstoned": {
+          "recall": 53.33,
+          "em": 20.0
+        }
+      },
+      "overall_recall": 27.63,
+      "overall_em": 15.13
+    },
+    {
+      "engine": "FAISS FlatIP (192D exact)",
+      "scale": 1048576,
+      "index_device": "cpu",
+      "index_mb": 48.249,
+      "peak_vram_gib": 1.039,
+      "rss_gib": 3.308,
+      "p50_ms": 14.71,
+      "p95_ms": 15.94,
+      "suites": {
+        "niah": {
+          "recall": 36.0,
+          "em": 30.0
+        },
+        "paraphrase_niah": {
+          "recall": 75.0,
+          "em": 31.25
+        },
+        "ruler_mk": {
+          "recall": 5.0,
+          "em": 0.0
+        },
+        "ruler_mv": {
+          "recall": 30.0,
+          "em": 0.0
+        },
+        "ruler_vt": {
+          "recall": 10.0,
+          "em": 0.0
+        },
+        "near_collision": {
+          "recall": 0.0,
+          "em": 0.0
+        },
+        "key_overwrite_autonomous": {
+          "recall": 40.0,
+          "em": 20.0
+        },
+        "key_overwrite_tombstoned": {
+          "recall": 66.67,
+          "em": 40.0
+        }
+      },
+      "overall_recall": 33.55,
+      "overall_em": 19.08
+    },
+    {
+      "engine": "Ablation 6P-E8 (a=2.45)",
+      "scale": 1048576,
+      "index_device": "cuda",
+      "index_mb": 24.75,
+      "peak_vram_gib": 2.064,
+      "rss_gib": 3.261,
+      "p50_ms": 14.23,
+      "p95_ms": 15.29,
+      "suites": {
+        "niah": {
+          "recall": 36.0,
+          "em": 30.0
+        },
+        "paraphrase_niah": {
+          "recall": 75.0,
+          "em": 37.5
+        },
+        "ruler_mk": {
+          "recall": 5.0,
+          "em": 0.0
+        },
+        "ruler_mv": {
+          "recall": 25.0,
+          "em": 0.0
+        },
+        "ruler_vt": {
+          "recall": 10.0,
+          "em": 0.0
+        },
+        "near_collision": {
+          "recall": 0.0,
+          "em": 0.0
+        },
+        "key_overwrite_autonomous": {
+          "recall": 46.67,
+          "em": 20.0
+        },
+        "key_overwrite_tombstoned": {
+          "recall": 66.67,
+          "em": 46.67
+        }
+      },
+      "overall_recall": 33.88,
+      "overall_em": 20.39
+    },
+    {
+      "engine": "Ablation Exact 6P-Z8",
+      "scale": 1048576,
+      "index_device": "cuda",
+      "index_mb": 24.75,
+      "peak_vram_gib": 1.905,
+      "rss_gib": 3.261,
+      "p50_ms": 12.01,
+      "p95_ms": 13.16,
+      "suites": {
+        "niah": {
+          "recall": 36.0,
+          "em": 30.0
+        },
+        "paraphrase_niah": {
+          "recall": 75.0,
+          "em": 25.0
+        },
+        "ruler_mk": {
+          "recall": 5.0,
+          "em": 0.0
+        },
+        "ruler_mv": {
+          "recall": 27.5,
+          "em": 0.0
+        },
+        "ruler_vt": {
+          "recall": 5.0,
+          "em": 0.0
+        },
+        "near_collision": {
+          "recall": 0.0,
+          "em": 0.0
+        },
+        "key_overwrite_autonomous": {
+          "recall": 46.67,
+          "em": 20.0
+        },
+        "key_overwrite_tombstoned": {
+          "recall": 66.67,
+          "em": 46.67
+        }
+      },
+      "overall_recall": 33.72,
+      "overall_em": 19.08
+    },
+    {
+      "engine": "Ablation 1P-E8",
+      "scale": 1048576,
+      "index_device": "cuda",
+      "index_mb": 24.75,
+      "peak_vram_gib": 1.517,
+      "rss_gib": 3.261,
+      "p50_ms": 13.88,
+      "p95_ms": 14.63,
+      "suites": {
+        "niah": {
+          "recall": 36.0,
+          "em": 30.0
+        },
+        "paraphrase_niah": {
+          "recall": 50.0,
+          "em": 12.5
+        },
+        "ruler_mk": {
+          "recall": 5.0,
+          "em": 0.0
+        },
+        "ruler_mv": {
+          "recall": 25.0,
+          "em": 0.0
+        },
+        "ruler_vt": {
+          "recall": 15.0,
+          "em": 10.0
+        },
+        "near_collision": {
+          "recall": 0.0,
+          "em": 0.0
+        },
+        "key_overwrite_autonomous": {
+          "recall": 53.33,
+          "em": 20.0
+        },
+        "key_overwrite_tombstoned": {
+          "recall": 73.33,
+          "em": 60.0
+        }
+      },
+      "overall_recall": 32.89,
+      "overall_em": 19.74
+    },
+    {
+      "engine": "Ablation SimHash",
+      "scale": 1048576,
+      "index_device": "cuda",
+      "index_mb": 24.75,
+      "peak_vram_gib": 1.536,
+      "rss_gib": 3.261,
+      "p50_ms": 11.83,
+      "p95_ms": 12.8,
+      "suites": {
+        "niah": {
+          "recall": 36.0,
+          "em": 30.0
+        },
+        "paraphrase_niah": {
+          "recall": 56.25,
+          "em": 31.25
+        },
+        "ruler_mk": {
+          "recall": 5.0,
+          "em": 0.0
+        },
+        "ruler_mv": {
+          "recall": 30.0,
+          "em": 0.0
+        },
+        "ruler_vt": {
+          "recall": 15.0,
+          "em": 20.0
+        },
+        "near_collision": {
+          "recall": 0.0,
+          "em": 0.0
+        },
+        "key_overwrite_autonomous": {
+          "recall": 33.33,
+          "em": 6.67
+        },
+        "key_overwrite_tombstoned": {
+          "recall": 40.0,
+          "em": 33.33
+        }
+      },
+      "overall_recall": 28.62,
+      "overall_em": 18.42
+    },
+    {
+      "engine": "CRLEM-v2-Hybrid (E8+Sparse)",
+      "scale": 10000000,
+      "index_device": "cuda+cpu",
+      "index_mb": 270.822,
+      "peak_vram_gib": 1.22,
+      "rss_gib": 4.038,
+      "p50_ms": 31.03,
+      "p95_ms": 32.97,
+      "suites": {
+        "niah": {
+          "recall": 100.0,
+          "em": 90.0
+        },
+        "paraphrase_niah": {
+          "recall": 18.75,
+          "em": 6.25
+        },
+        "ruler_mk": {
+          "recall": 100.0,
+          "em": 45.0
+        },
+        "ruler_mv": {
+          "recall": 100.0,
+          "em": 0.0
+        },
+        "ruler_vt": {
+          "recall": 95.0,
+          "em": 10.0
+        },
+        "near_collision": {
+          "recall": 100.0,
+          "em": 87.5
+        },
+        "key_overwrite_autonomous": {
+          "recall": 46.67,
+          "em": 13.33
+        },
+        "key_overwrite_tombstoned": {
+          "recall": 100.0,
+          "em": 93.33
+        }
+      },
+      "overall_recall": 85.86,
+      "overall_em": 56.58
+    },
+    {
+      "engine": "CRLEM-v2-E8 (Exact 6P-E8)",
+      "scale": 10000000,
+      "index_device": "cuda",
+      "index_mb": 184.814,
+      "peak_vram_gib": 1.22,
+      "rss_gib": 4.038,
+      "p50_ms": 13.93,
+      "p95_ms": 15.38,
+      "suites": {
+        "niah": {
+          "recall": 36.0,
+          "em": 30.0
+        },
+        "paraphrase_niah": {
+          "recall": 25.0,
+          "em": 12.5
+        },
+        "ruler_mk": {
+          "recall": 5.0,
+          "em": 5.0
+        },
+        "ruler_mv": {
+          "recall": 20.0,
+          "em": 0.0
+        },
+        "ruler_vt": {
+          "recall": 10.0,
+          "em": 10.0
+        },
+        "near_collision": {
+          "recall": 6.25,
+          "em": 6.25
+        },
+        "key_overwrite_autonomous": {
+          "recall": 0.0,
+          "em": 0.0
+        },
+        "key_overwrite_tombstoned": {
+          "recall": 0.0,
+          "em": 0.0
+        }
+      },
+      "overall_recall": 17.76,
+      "overall_em": 13.16
+    },
+    {
+      "engine": "BM25 Okapi Lexical",
+      "scale": 10000000,
+      "index_device": "cpu",
+      "index_mb": 86.008,
+      "peak_vram_gib": 1.04,
+      "rss_gib": 4.038,
+      "p50_ms": 16.3,
+      "p95_ms": 17.82,
+      "suites": {
+        "niah": {
+          "recall": 100.0,
+          "em": 88.0
+        },
+        "paraphrase_niah": {
+          "recall": 0.0,
+          "em": 0.0
+        },
+        "ruler_mk": {
+          "recall": 100.0,
+          "em": 95.0
+        },
+        "ruler_mv": {
+          "recall": 100.0,
+          "em": 20.0
+        },
+        "ruler_vt": {
+          "recall": 100.0,
+          "em": 0.0
+        },
+        "near_collision": {
+          "recall": 100.0,
+          "em": 93.75
+        },
+        "key_overwrite_autonomous": {
+          "recall": 100.0,
+          "em": 20.0
+        },
+        "key_overwrite_tombstoned": {
+          "recall": 100.0,
+          "em": 100.0
+        }
+      },
+      "overall_recall": 89.47,
+      "overall_em": 64.47
+    },
+    {
+      "engine": "Dense-RAG (bge-small 384D)",
+      "scale": 10000000,
+      "index_device": "cpu+gpu",
+      "index_mb": 242.037,
+      "peak_vram_gib": 1.04,
+      "rss_gib": 4.219,
+      "p50_ms": 9.71,
+      "p95_ms": 11.34,
+      "suites": {
+        "niah": {
+          "recall": 34.0,
+          "em": 32.0
+        },
+        "paraphrase_niah": {
+          "recall": 56.25,
+          "em": 25.0
+        },
+        "ruler_mk": {
+          "recall": 5.0,
+          "em": 5.0
+        },
+        "ruler_mv": {
+          "recall": 20.0,
+          "em": 0.0
+        },
+        "ruler_vt": {
+          "recall": 12.5,
+          "em": 10.0
+        },
+        "near_collision": {
+          "recall": 12.5,
+          "em": 12.5
+        },
+        "key_overwrite_autonomous": {
+          "recall": 0.0,
+          "em": 0.0
+        },
+        "key_overwrite_tombstoned": {
+          "recall": 0.0,
+          "em": 0.0
+        }
+      },
+      "overall_recall": 21.22,
+      "overall_em": 15.79
+    },
+    {
+      "engine": "Hybrid-RAG (BM25+BGE 384D)",
+      "scale": 10000000,
+      "index_device": "cpu+gpu",
+      "index_mb": 328.045,
+      "peak_vram_gib": 1.04,
+      "rss_gib": 4.219,
+      "p50_ms": 25.71,
+      "p95_ms": 27.75,
+      "suites": {
+        "niah": {
+          "recall": 100.0,
+          "em": 88.0
+        },
+        "paraphrase_niah": {
+          "recall": 50.0,
+          "em": 12.5
+        },
+        "ruler_mk": {
+          "recall": 100.0,
+          "em": 30.0
+        },
+        "ruler_mv": {
+          "recall": 100.0,
+          "em": 0.0
+        },
+        "ruler_vt": {
+          "recall": 92.5,
+          "em": 0.0
+        },
+        "near_collision": {
+          "recall": 100.0,
+          "em": 81.25
+        },
+        "key_overwrite_autonomous": {
+          "recall": 60.0,
+          "em": 6.67
+        },
+        "key_overwrite_tombstoned": {
+          "recall": 100.0,
+          "em": 80.0
+        }
+      },
+      "overall_recall": 90.3,
+      "overall_em": 51.32
+    },
+    {
+      "engine": "FAISS IVF-SQ8 (192D)",
+      "scale": 10000000,
+      "index_device": "cpu",
+      "index_mb": 124.595,
+      "peak_vram_gib": 1.04,
+      "rss_gib": 4.069,
+      "p50_ms": 10.41,
+      "p95_ms": 11.14,
+      "suites": {
+        "niah": {
+          "recall": 34.0,
+          "em": 28.0
+        },
+        "paraphrase_niah": {
+          "recall": 37.5,
+          "em": 31.25
+        },
+        "ruler_mk": {
+          "recall": 5.0,
+          "em": 5.0
+        },
+        "ruler_mv": {
+          "recall": 27.5,
+          "em": 0.0
+        },
+        "ruler_vt": {
+          "recall": 10.0,
+          "em": 10.0
+        },
+        "near_collision": {
+          "recall": 6.25,
+          "em": 6.25
+        },
+        "key_overwrite_autonomous": {
+          "recall": 0.0,
+          "em": 0.0
+        },
+        "key_overwrite_tombstoned": {
+          "recall": 0.0,
+          "em": 0.0
+        }
+      },
+      "overall_recall": 18.91,
+      "overall_em": 14.47
+    },
+    {
+      "engine": "FAISS IVF-PQ (192D, 28B)",
+      "scale": 10000000,
+      "index_device": "cpu",
+      "index_mb": 19.877,
+      "peak_vram_gib": 1.04,
+      "rss_gib": 4.069,
+      "p50_ms": 10.66,
+      "p95_ms": 11.74,
+      "suites": {
+        "niah": {
+          "recall": 34.0,
+          "em": 26.0
+        },
+        "paraphrase_niah": {
+          "recall": 6.25,
+          "em": 0.0
+        },
+        "ruler_mk": {
+          "recall": 5.0,
+          "em": 5.0
+        },
+        "ruler_mv": {
+          "recall": 25.0,
+          "em": 0.0
+        },
+        "ruler_vt": {
+          "recall": 7.5,
+          "em": 0.0
+        },
+        "near_collision": {
+          "recall": 6.25,
+          "em": 6.25
+        },
+        "key_overwrite_autonomous": {
+          "recall": 0.0,
+          "em": 0.0
+        },
+        "key_overwrite_tombstoned": {
+          "recall": 0.0,
+          "em": 0.0
+        }
+      },
+      "overall_recall": 15.3,
+      "overall_em": 9.87
+    },
+    {
+      "engine": "FAISS FlatIP (192D exact)",
+      "scale": 10000000,
+      "index_device": "cpu",
+      "index_mb": 460.147,
+      "peak_vram_gib": 1.04,
+      "rss_gib": 4.515,
+      "p50_ms": 46.96,
+      "p95_ms": 49.88,
+      "suites": {
+        "niah": {
+          "recall": 34.0,
+          "em": 28.0
+        },
+        "paraphrase_niah": {
+          "recall": 43.75,
+          "em": 31.25
+        },
+        "ruler_mk": {
+          "recall": 5.0,
+          "em": 5.0
+        },
+        "ruler_mv": {
+          "recall": 27.5,
+          "em": 0.0
+        },
+        "ruler_vt": {
+          "recall": 10.0,
+          "em": 10.0
+        },
+        "near_collision": {
+          "recall": 6.25,
+          "em": 6.25
+        },
+        "key_overwrite_autonomous": {
+          "recall": 0.0,
+          "em": 0.0
+        },
+        "key_overwrite_tombstoned": {
+          "recall": 0.0,
+          "em": 0.0
+        }
+      },
+      "overall_recall": 19.57,
+      "overall_em": 14.47
+    },
+    {
+      "engine": "Ablation 6P-E8 (a=2.45)",
+      "scale": 10000000,
+      "index_device": "cuda",
+      "index_mb": 184.814,
+      "peak_vram_gib": 2.214,
+      "rss_gib": 4.068,
+      "p50_ms": 13.95,
+      "p95_ms": 14.83,
+      "suites": {
+        "niah": {
+          "recall": 34.0,
+          "em": 28.0
+        },
+        "paraphrase_niah": {
+          "recall": 25.0,
+          "em": 6.25
+        },
+        "ruler_mk": {
+          "recall": 5.0,
+          "em": 5.0
+        },
+        "ruler_mv": {
+          "recall": 15.0,
+          "em": 0.0
+        },
+        "ruler_vt": {
+          "recall": 12.5,
+          "em": 10.0
+        },
+        "near_collision": {
+          "recall": 6.25,
+          "em": 6.25
+        },
+        "key_overwrite_autonomous": {
+          "recall": 0.0,
+          "em": 0.0
+        },
+        "key_overwrite_tombstoned": {
+          "recall": 0.0,
+          "em": 0.0
+        }
+      },
+      "overall_recall": 16.94,
+      "overall_em": 11.84
+    },
+    {
+      "engine": "Ablation Exact 6P-Z8",
+      "scale": 10000000,
+      "index_device": "cuda",
+      "index_mb": 184.814,
+      "peak_vram_gib": 2.055,
+      "rss_gib": 4.068,
+      "p50_ms": 11.88,
+      "p95_ms": 12.94,
+      "suites": {
+        "niah": {
+          "recall": 36.0,
+          "em": 30.0
+        },
+        "paraphrase_niah": {
+          "recall": 25.0,
+          "em": 18.75
+        },
+        "ruler_mk": {
+          "recall": 5.0,
+          "em": 5.0
+        },
+        "ruler_mv": {
+          "recall": 12.5,
+          "em": 0.0
+        },
+        "ruler_vt": {
+          "recall": 2.5,
+          "em": 0.0
+        },
+        "near_collision": {
+          "recall": 6.25,
+          "em": 6.25
+        },
+        "key_overwrite_autonomous": {
+          "recall": 0.0,
+          "em": 0.0
+        },
+        "key_overwrite_tombstoned": {
+          "recall": 0.0,
+          "em": 0.0
+        }
+      },
+      "overall_recall": 16.78,
+      "overall_em": 13.16
+    },
+    {
+      "engine": "Ablation 1P-E8",
+      "scale": 10000000,
+      "index_device": "cuda",
+      "index_mb": 184.814,
+      "peak_vram_gib": 1.667,
+      "rss_gib": 4.068,
+      "p50_ms": 13.81,
+      "p95_ms": 15.25,
+      "suites": {
+        "niah": {
+          "recall": 28.0,
+          "em": 26.0
+        },
+        "paraphrase_niah": {
+          "recall": 6.25,
+          "em": 0.0
+        },
+        "ruler_mk": {
+          "recall": 5.0,
+          "em": 0.0
+        },
+        "ruler_mv": {
+          "recall": 10.0,
+          "em": 0.0
+        },
+        "ruler_vt": {
+          "recall": 5.0,
+          "em": 0.0
+        },
+        "near_collision": {
+          "recall": 6.25,
+          "em": 6.25
+        },
+        "key_overwrite_autonomous": {
+          "recall": 0.0,
+          "em": 0.0
+        },
+        "key_overwrite_tombstoned": {
+          "recall": 0.0,
+          "em": 0.0
+        }
+      },
+      "overall_recall": 12.17,
+      "overall_em": 9.21
+    },
+    {
+      "engine": "Ablation SimHash",
+      "scale": 10000000,
+      "index_device": "cuda",
+      "index_mb": 184.814,
+      "peak_vram_gib": 1.686,
+      "rss_gib": 4.068,
+      "p50_ms": 11.63,
+      "p95_ms": 12.52,
+      "suites": {
+        "niah": {
+          "recall": 28.0,
+          "em": 24.0
+        },
+        "paraphrase_niah": {
+          "recall": 6.25,
+          "em": 0.0
+        },
+        "ruler_mk": {
+          "recall": 5.0,
+          "em": 5.0
+        },
+        "ruler_mv": {
+          "recall": 2.5,
+          "em": 0.0
+        },
+        "ruler_vt": {
+          "recall": 0.0,
+          "em": 0.0
+        },
+        "near_collision": {
+          "recall": 6.25,
+          "em": 6.25
+        },
+        "key_overwrite_autonomous": {
+          "recall": 0.0,
+          "em": 0.0
+        },
+        "key_overwrite_tombstoned": {
+          "recall": 0.0,
+          "em": 0.0
+        }
+      },
+      "overall_recall": 11.35,
+      "overall_em": 9.21
+    }
+  ]
+}
